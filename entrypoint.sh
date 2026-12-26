@@ -111,8 +111,10 @@ tg_handle() {
 }
 
 # ---------- validasi ----------
-if [ -z "$TARGET" ]; then
-  say CRIT "Variable TARGET kosong. Isi di Railway: Settings > Variables."
+REPO_TARGETS="${REPO_TARGETS:-/app/targets.txt}"
+
+if [ -z "$TARGET" ] && [ ! -s "$REPO_TARGETS" ]; then
+  say CRIT "Tidak ada target: isi TARGET atau commit targets.txt ke repo."
   exit 2
 fi
 
@@ -120,12 +122,17 @@ mkdir -p "$OUT_DIR"
 TARGETS_FILE=/tmp/targets.txt
 : > "$TARGETS_FILE"
 
-if [[ "$TARGET" =~ ^https?:// ]] && [[ "$TARGET" == *.txt ]]; then
-  curl -fsSL "$TARGET" -o "$TARGETS_FILE" || { say CRIT "gagal ambil $TARGET"; exit 2; }
+if [ -n "$TARGET" ]; then
+  if [[ "$TARGET" =~ ^https?:// ]] && [[ "$TARGET" == *.txt ]]; then
+    curl -fsSL "$TARGET" -o "$TARGETS_FILE" || { say CRIT "gagal ambil $TARGET"; exit 2; }
+  else
+    printf '%s' "$TARGET" | tr ',;' '\n' \
+      | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$TARGETS_FILE"
+  fi
+  say INFO "sumber target: variable TARGET"
 else
-  printf '%s' "$TARGET" | tr ',;' '\n' \
-    | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
-    | grep -v '^$' > "$TARGETS_FILE"
+  grep -vE '^\s*(#|$)' "$REPO_TARGETS" | sed 's/[[:space:]]*$//' > "$TARGETS_FILE"
+  say INFO "sumber target: $REPO_TARGETS (repo)"
 fi
 
 say INFO "targets=$(wc -l < "$TARGETS_FILE") mode=$MODE waf_bypass=$WAF_BYPASS min_conf=$MIN_CONFIDENCE"

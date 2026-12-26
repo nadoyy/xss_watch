@@ -24,6 +24,7 @@ RUN set -eux; \
 
 WORKDIR /app
 COPY entrypoint.sh /app/entrypoint.sh
+COPY targets.tx[t] /app/
 RUN chmod +x /app/entrypoint.sh
 
 ENTRYPOINT ["/app/entrypoint.sh"]
